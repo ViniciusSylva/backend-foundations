@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Contrato (WSDL) do WebService SOAP de frete da LojaQA -->
+<definitions name="FreteService"
+             targetNamespace="http://lojaqa.local/frete"
+             xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://lojaqa.local/frete"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <types>
+    <xsd:schema targetNamespace="http://lojaqa.local/frete" elementFormDefault="qualified">
+      <xsd:element name="CalcularFrete">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="cep" type="xsd:string"/>
+            <xsd:element name="pesoKg" type="xsd:decimal"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="CalcularFreteResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="valor" type="xsd:decimal"/>
+            <xsd:element name="prazoDias" type="xsd:int"/>
+            <xsd:element name="regiao" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
+  <message name="CalcularFreteEntrada">
+    <part name="parameters" element="tns:CalcularFrete"/>
+  </message>
+  <message name="CalcularFreteSaida">
+    <part name="parameters" element="tns:CalcularFreteResponse"/>
+  </message>
+
+  <portType name="FretePortType">
+    <operation name="CalcularFrete">
+      <input message="tns:CalcularFreteEntrada"/>
+      <output message="tns:CalcularFreteSaida"/>
+    </operation>
+  </portType>
+
+  <binding name="FreteBinding" type="tns:FretePortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="CalcularFrete">
+      <soap:operation soapAction="http://lojaqa.local/frete/CalcularFrete"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+  </binding>
+
+  <service name="FreteService">
+    <port name="FretePort" binding="tns:FreteBinding">
+      <soap:address location="__ENDERECO__"/>
+    </port>
+  </service>
+</definitions>
