@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LojaQA - Loja Virtal</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>LojaQA — Loja Virtal</h1>
+    <span id="faixa-ambiente" class="faixa">carregando...</span>
+  </header>
+
+  <!-- TELA 1: LOGIN -->
+  <section id="tela-login" class="cartao">
+    <h2>Entrar</h2>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" placeholder="ana@lojaqa.com">
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" placeholder="123456">
+    <button id="btn-entrar" class="btn btn-azul">Entrar</button>
+    <p id="mensagem-erro" class="erro"></p>
+    <p class="dica">Usuários de teste: ana@lojaqa.com, bruno@lojaqa.com, carla@lojaqa.com (senha 123456) e admin@lojaqa.com (senha admin123)</p>
+  </section>
+
+  <!-- TELA 2: LOJA -->
+  <section id="tela-loja" class="oculto">
+    <div class="barra">
+      <span>Olá, <strong id="nome-usuario"></strong></span>
+      <button id="btn-sair" class="btn">Sair</button>
+    </div>
+
+    <div class="colunas">
+      <div class="cartao">
+        <h2>Produtos</h2>
+        <input id="busca" type="search" placeholder="Buscar produto...">
+        <ul id="lista-produtos" class="lista"></ul>
+      </div>
+
+      <div class="cartao">
+        <h2>Carrinho</h2>
+        <ul id="carrinho" class="lista"></ul>
+        <p>Subtotal: <strong id="subtotal">R$ 0,00</strong></p>
+        <label for="cupom">Cupom de desconto</label>
+        <input id="cupom" type="text" placeholder="Ex.: NATAL10">
+        <button class="btn btn-verde">Finalizar compra</button>
+        <p id="mensagem-pedido"></p>
+      </div>
+    </div>
+
+    <div class="colunas">
+      <div class="cartao">
+        <h2>Meus pedidos</h2>
+        <ul id="meus-pedidos" class="lista"></ul>
+      </div>
+      <div class="cartao">
+        <h2>Comentários: <span id="produto-comentado">escolha um produto</span></h2>
+        <ul id="lista-comentarios" class="lista"></ul>
+        <textarea id="texto-comentario" rows="3" placeholder="Escreva seu comentário"></textarea>
+        <button id="btn-comentar" class="btn btn-azul">Comentar</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>
