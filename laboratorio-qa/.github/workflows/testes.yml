@@ -1,0 +1,38 @@
+# Esteira de CI (GitHub Actions): a cada push, roda a pirâmide de baixo para cima.
+# Se uma camada falha, as de cima nem rodam ("fail fast").
+name: Testes da LojaQA
+
+on: [push, pull_request]
+
+jobs:
+  piramide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: 1) Unitários (base da pirâmide)
+        run: npm run test:unit
+
+      - name: Subir a LojaQA (ambiente de teste efêmero)
+        run: |
+          node lojaqa/v1.0/servidor.js &
+          npx wait-on http://localhost:3000/api/saude
+
+      - name: 2) Integração (API + estoque + e-mail)
+        run: npm run test:integracao
+
+      - name: 3) Contrato e regras da API (Postman via Newman)
+        run: npm run newman
+
+      - name: 4) Smoke E2E (Cypress)
+        uses: cypress-io/github-action@v6
+        with:
+          install: false
+          spec: cypress/e2e/**/smoke.cy.js
