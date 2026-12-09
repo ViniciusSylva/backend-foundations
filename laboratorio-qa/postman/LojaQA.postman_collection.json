@@ -1,0 +1,1266 @@
+{
+  "info": {
+    "name": "LojaQA - Laboratório de Testes",
+    "description": "Coleção do Laboratório QA. Rode a pasta 00 primeiro (ou a coleção inteira no Collection Runner). Na LojaQA v1.0 vários testes FALHAM de propósito: cada falha é um defeito plantado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Preparação",
+      "description": "Volta a massa de dados ao estado inicial. Isolamento: todo ciclo de teste começa do mesmo ponto.",
+      "item": [
+        {
+          "name": "Reset dos dados de teste",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/reset"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 (dados restaurados)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Smoke",
+      "description": "Bateria curta: o sistema está de pé? Se falhar aqui, nem continue.",
+      "item": [
+        {
+          "name": "Saúde da aplicação",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/saude"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Aplicação diz que está ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+                  "pm.test('Responde em menos de 500 ms', () => pm.expect(pm.response.responseTime).to.be.below(500));",
+                  "console.log('Versão em teste:', pm.response.json().versao, '| Ambiente:', pm.response.json().ambiente);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista de produtos responde",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Há produtos à venda', () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Login",
+      "description": "",
+      "item": [
+        {
+          "name": "Login da Ana (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@lojaqa.com\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const corpo = pm.response.json();",
+                  "pm.test('Veio um token', () => pm.expect(corpo.token).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('token', corpo.token);",
+                  "pm.environment.set('idAna', corpo.usuario.id);",
+                  "pm.test('[SEGURANÇA] A resposta não expõe a senha nem o hash dela', () => {",
+                  "    pm.expect(corpo.usuario).to.not.have.property('senhaHash');",
+                  "    pm.expect(corpo.usuario).to.not.have.property('senha');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login com senha errada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@lojaqa.com\",\n  \"senha\": \"senha-errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Mensagem não revela se o e-mail existe', () => pm.expect(pm.response.json().erro).to.eql('E-mail ou senha inválidos'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login sem senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@lojaqa.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login do Bruno, 16 anos (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bruno@lojaqa.com\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenBruno', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login da Carla, 18 anos hoje (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"carla@lojaqa.com\",\n  \"senha\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenCarla', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login do Admin (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@lojaqa.com\",\n  \"senha\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('tokenAdmin', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Produtos",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar produtos (contrato)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'array',",
+                  "  items: {",
+                  "    type: 'object',",
+                  "    required: ['id', 'nome', 'preco', 'estoque', 'alcoolico'],",
+                  "    properties: {",
+                  "      id: { type: 'integer' },",
+                  "      nome: { type: 'string' },",
+                  "      preco: { type: 'number' },",
+                  "      estoque: { type: 'integer' },",
+                  "      alcoolico: { type: 'boolean' }",
+                  "    }",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[CONTRATO] Todo produto segue o schema (preço é número)', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar produto por nome",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos?busca=caneca"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Só vem a caneca', () => {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.have.lengthOf(1);",
+                  "    pm.expect(lista[0].nome).to.include('Caneca');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Produto inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos/999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente tenta cadastrar produto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/produtos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Produto do cliente\",\n  \"preco\": 10,\n  \"estoque\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 (cliente não é admin)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin cadastra produto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/produtos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Mochila Executiva\",\n  \"preco\": 149.9,\n  \"estoque\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Devolve o produto com id', () => pm.expect(pm.response.json().id).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin cadastra produto com preço negativo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/produtos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Produto inválido\",\n  \"preco\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 (preço inválido)', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Pedidos (integração)",
+      "description": "",
+      "item": [
+        {
+          "name": "Ana compra 2 camisetas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 1,\n      \"quantidade\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const pedido = pm.response.json();",
+                  "pm.environment.set('pedidoAna', pedido.id);",
+                  "pm.test('Total = 2 x 59,90 = 119,80', () => pm.expect(pedido.total).to.eql(119.8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estoque da camiseta baixou para 8",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos/1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estoque 8 (era 10)', () => pm.expect(pm.response.json().estoque).to.eql(8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-mail de confirmação saiu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/emails"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pedido = pm.environment.get('pedidoAna');",
+                  "pm.test('Há e-mail do pedido para a Ana', () => {",
+                  "    const achou = pm.response.json().find(e => e.para === 'ana@lojaqa.com' && e.assunto === `Pedido #${pedido} confirmado`);",
+                  "    pm.expect(achou, 'e-mail do pedido ' + pedido).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana compra 2 camisetas com NATAL10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 1,\n      \"quantidade\": 2\n    }\n  ],\n  \"cupom\": \"NATAL10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Total com 10% de desconto = 107,82', () => pm.expect(pm.response.json().total).to.eql(107.82));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estoque baixou de novo, para 6",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/produtos/1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estoque 6 (pedido com cupom também baixa)', () => pm.expect(pm.response.json().estoque).to.eql(6));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cupom vencido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 2,\n      \"quantidade\": 1\n    }\n  ],\n  \"cupom\": \"VELHO20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 (erro de negócio, não 500)', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensagem \"Cupom expirado\"', () => pm.expect(pm.response.json().erro).to.eql('Cupom expirado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bruno (16 anos) tenta comprar vinho",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 3,\n      \"quantidade\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Carla (18 anos hoje) compra vinho",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCarla}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 3,\n      \"quantidade\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 (18 anos completos pode)', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estoque insuficiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 4,\n      \"quantidade\": 50\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Segurança",
+      "description": "",
+      "item": [
+        {
+          "name": "Pedido sem token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 1,\n      \"quantidade\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantidade negativa direto na API",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": 2,\n      \"quantidade\": -3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 (a API valida, não só a tela)', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IDOR: Carla abre o pedido da Ana",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCarla}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoAna}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 (pedido de outra pessoa)', () => pm.response.to.have.status(403));",
+                  "pm.test('Não vazou dado do pedido', () => pm.expect(pm.response.text()).to.not.include('usuarioId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Erro interno não expõe detalhes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cupons/validar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"VELHO20\",\n  \"subtotal\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem stack trace', () => pm.expect(pm.response.text()).to.not.include('stack'));",
+                  "pm.test('Resposta sem caminho de arquivo do servidor', () => pm.expect(pm.response.text()).to.not.match(/\\.js:\\d+/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "XSS: comentário com script é guardado como texto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/produtos/1/comentarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"<img src=x onerror=\\\"alert('XSS na LojaQA')\\\">\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "// A API guarda o texto como veio. O teste de verdade é na TELA: abra os comentários",
+                  "// da camiseta no navegador e veja se o alerta dispara (capítulo de segurança)."
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - SOAP da LojaQA (frete)",
+      "description": "",
+      "item": [
+        {
+          "name": "Baixar o contrato (WSDL)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/soap/frete?wsdl"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('É um WSDL com a operação CalcularFrete', () => {",
+                  "    pm.expect(pm.response.text()).to.include('<definitions');",
+                  "    pm.expect(pm.response.text()).to.include('CalcularFrete');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CalcularFrete - São Paulo, 2 kg",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://lojaqa.local/frete/CalcularFrete\""
+              }
+            ],
+            "url": "{{baseUrl}}/soap/frete",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:fr=\"http://lojaqa.local/frete\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <fr:CalcularFrete>\n         <fr:cep>01310-100</fr:cep>\n         <fr:pesoKg>2</fr:pesoKg>\n      </fr:CalcularFrete>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = xml2Json(pm.response.text());",
+                  "const resposta = json['soap:Envelope']['soap:Body']['fr:CalcularFreteResponse'];",
+                  "pm.test('Valor R$ 20,00', () => pm.expect(resposta['fr:valor']).to.eql('20.00'));",
+                  "pm.test('Prazo 3 dias', () => pm.expect(resposta['fr:prazoDias']).to.eql('3'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CalcularFrete - CEP inválido (Fault)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://lojaqa.local/frete/CalcularFrete\""
+              }
+            ],
+            "url": "{{baseUrl}}/soap/frete",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:fr=\"http://lojaqa.local/frete\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <fr:CalcularFrete>\n         <fr:cep>123</fr:cep>\n         <fr:pesoKg>2</fr:pesoKg>\n      </fr:CalcularFrete>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SOAP 1.1 devolve HTTP 500 no Fault', () => pm.response.to.have.status(500));",
+                  "pm.test('Veio um soap:Fault de erro do cliente', () => {",
+                  "    pm.expect(pm.response.text()).to.include('<soap:Fault>');",
+                  "    pm.expect(pm.response.text()).to.include('<faultcode>soap:Client</faultcode>');",
+                  "});",
+                  "pm.test('Mensagem explica o erro', () => pm.expect(pm.response.text()).to.include('CEP inválido'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CalcularFrete - 30 kg (limite aceito)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://lojaqa.local/frete/CalcularFrete\""
+              }
+            ],
+            "url": "{{baseUrl}}/soap/frete",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:fr=\"http://lojaqa.local/frete\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <fr:CalcularFrete>\n         <fr:cep>01310100</fr:cep>\n         <fr:pesoKg>30</fr:pesoKg>\n      </fr:CalcularFrete>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 (30 kg é o máximo PERMITIDO)', () => pm.response.to.have.status(200));",
+                  "pm.test('Valor R$ 90,00', () => pm.expect(pm.response.text()).to.include('<fr:valor>90.00</fr:valor>'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CalcularFrete - 31 kg (acima do limite)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://lojaqa.local/frete/CalcularFrete\""
+              }
+            ],
+            "url": "{{baseUrl}}/soap/frete",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:fr=\"http://lojaqa.local/frete\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <fr:CalcularFrete>\n         <fr:cep>01310100</fr:cep>\n         <fr:pesoKg>31</fr:pesoKg>\n      </fr:CalcularFrete>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Fault com a mensagem de limite', () => pm.expect(pm.response.text()).to.include('limite de 30 kg'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - SOAP público (calculadora)",
+      "description": "Serviço SOAP público e real, fora do nosso controle. Se estiver fora do ar, pule esta pasta.",
+      "item": [
+        {
+          "name": "Add 7 + 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://tempuri.org/Add\""
+              }
+            ],
+            "url": "http://www.dneonline.com/calculator.asmx",
+            "body": {
+              "mode": "raw",
+              "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <Add xmlns=\"http://tempuri.org/\">\n      <intA>7</intA>\n      <intB>5</intB>\n    </Add>\n  </soap:Body>\n</soap:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resultado 12', () => pm.expect(pm.response.text()).to.include('<AddResult>12</AddResult>'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Divide 7 / 0 (caso real de falha)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"http://tempuri.org/Divide\""
+              }
+            ],
+            "url": "http://www.dneonline.com/calculator.asmx",
+            "body": {
+              "mode": "raw",
+              "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <Divide xmlns=\"http://tempuri.org/\">\n      <intA>7</intA>\n      <intB>0</intB>\n    </Divide>\n  </soap:Body>\n</soap:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Devolve soap:Fault', () => pm.expect(pm.response.text()).to.include('soap:Fault'));",
+                  "pm.test('[SEGURANÇA] O Fault não deveria expor caminho do servidor', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/[A-Z]:\\\\/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Performance (tempo de resposta)",
+      "description": "",
+      "item": [
+        {
+          "name": "Relatório de vendas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/relatorio-vendas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Responde em menos de 100 ms', () => pm.expect(pm.response.responseTime).to.be.below(100));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
