@@ -1,0 +1,43 @@
+{
+  "info": {
+    "name": "LojaQA - Login orientado a dados",
+    "description": "Rode no Collection Runner escolhendo o arquivo dados-login.csv em \"Data\". Cada linha do CSV vira uma iteração.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login ({{descricao}})",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"{{senha}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esperado = Number(pm.iterationData.get('statusEsperado'));",
+              "pm.test(`${pm.iterationData.get('descricao')}: status ${esperado}`, () => pm.response.to.have.status(esperado));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

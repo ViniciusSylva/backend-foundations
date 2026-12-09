@@ -1,0 +1,14 @@
+email,senha,statusEsperado,descricao
+ana@lojaqa.com,123456,200,login valido
+ANA@LOJAQA.COM,123456,200,email em maiusculas
+ana@lojaqa.com,errada,401,senha errada
+naoexiste@lojaqa.com,123456,401,usuario inexistente
+,123456,400,email vazio
+ana@lojaqa.com,,400,senha vazia
+bruno@lojaqa.com,chute1,401,forca bruta 1
+bruno@lojaqa.com,chute2,401,forca bruta 2
+bruno@lojaqa.com,chute3,401,forca bruta 3
+bruno@lojaqa.com,chute4,401,forca bruta 4
+bruno@lojaqa.com,chute5,401,forca bruta 5
+bruno@lojaqa.com,chute6,429,forca bruta 6 deve bloquear
+bruno@lojaqa.com,123456,429,senha certa durante o bloqueio
